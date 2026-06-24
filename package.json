@@ -1,8 +1,16 @@
 {
   "name": "privacy-filter",
   "version": "0.1.0",
-  "description": "Strip PII / secrets from text before it reaches an LLM. TypeScript port of the Go privacy-filter, using the RE2 engine to preserve linear-time, no-ReDoS guarantees.",
+  "description": "Strip PII / secrets from text before it reaches an LLM. TypeScript fork of packyme/privacy-filter (Go), using the RE2 engine to preserve linear-time, no-ReDoS guarantees.",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mhy1227/privacy-filter-ts.git"
+  },
+  "homepage": "https://github.com/mhy1227/privacy-filter-ts#readme",
+  "bugs": {
+    "url": "https://github.com/mhy1227/privacy-filter-ts/issues"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

@@ -3,7 +3,10 @@
 [English](README.md) | **简体中文**
 
 在文本进入 LLM 前，过滤掉其中的敏感数据（PII / 密钥）。
-[Go 版 privacy-filter](../privacy-filter) 的 TypeScript 移植，行为与 Go 版**逐字对拍一致**。
+
+> **本项目是 [packyme/privacy-filter](https://github.com/packyme/privacy-filter)（Go 原版）的 TypeScript 二次开发版本。**
+> 在原 Go 项目基础上转写为 TypeScript，行为与 Go 版**逐字对拍一致**。所有检测逻辑与 gitleaks 规则集均源自上游原项目。
+
 使用 **RE2 引擎**（通过 `re2` 包）——与 Go 的 `regexp` 同一个引擎，因此保留线性时间匹配、
 无灾难性回溯（ReDoS），且全部 gitleaks 规则原生编译。
 
@@ -155,3 +158,10 @@ npm start                            # HTTP :8088 + gRPC :8089，共享同一个
 - 行为已与 Go 版在共享 `cases.json` 上**逐字对拍**（redacted 文本、hit、count、实体类型、实体文本全同，
   仅数值偏移按设计不同）。
 - 熵兜底可能误伤 git SHA、长 base64 串等——调阈值或加白名单。
+
+---
+
+## 致谢
+
+本项目基于 **[packyme/privacy-filter](https://github.com/packyme/privacy-filter)**（Go 原版）二次开发，
+将其转写为 TypeScript。检测设计、gitleaks 规则集、黄金测试用例均来自上游原项目，设计理念请以原项目为准。

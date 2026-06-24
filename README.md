@@ -3,7 +3,11 @@
 **English** | [简体中文](README.zh-CN.md)
 
 Strip sensitive user data (PII / secrets) from text before it reaches an LLM.
-TypeScript port of the [Go privacy-filter](../privacy-filter), behaviour-verified byte-for-byte against it.
+
+> **A TypeScript fork of [packyme/privacy-filter](https://github.com/packyme/privacy-filter) (the Go original).**
+> This is a secondary-development port that re-implements the Go project in TypeScript, behaviour-verified
+> byte-for-byte against it. All detection logic and the gitleaks ruleset originate from the upstream project.
+
 Uses the **RE2 engine** (via the `re2` package), the same engine Go's `regexp` uses — so it keeps
 linear-time matching, no catastrophic backtracking (ReDoS), and all gitleaks rules compile natively.
 
@@ -155,3 +159,12 @@ npm start                            # HTTP :8088 + gRPC :8089, one shared Filte
 - Behaviour is verified byte-for-byte against the Go version on the shared `cases.json` (redacted text,
   hit, count, entity types, entity texts all identical; only numeric offsets differ by design).
 - The entropy fallback can mis-flag git SHAs, long base64 strings, etc. — tune the threshold or add an allowlist.
+
+---
+
+## Credits
+
+Secondary development based on **[packyme/privacy-filter](https://github.com/packyme/privacy-filter)** —
+the original Go implementation. This repository ports it to TypeScript; the detection design, the gitleaks
+ruleset, and the golden test cases all come from upstream. Please refer to the original project for the
+canonical design rationale.
