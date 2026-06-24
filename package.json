@@ -1,0 +1,39 @@
+{
+  "name": "privacy-filter",
+  "version": "0.1.0",
+  "description": "Strip PII / secrets from text before it reaches an LLM. TypeScript port of the Go privacy-filter, using the RE2 engine to preserve linear-time, no-ReDoS guarantees.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist", "rules"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "golden": "tsx scripts/golden.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "tsx src/cmd/server.ts",
+    "start:http": "tsx src/cmd/http.ts",
+    "start:grpc": "tsx src/cmd/grpc.ts"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.12.0",
+    "@grpc/proto-loader": "^0.7.13",
+    "re2": "^1.21.4",
+    "smol-toml": "^1.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
