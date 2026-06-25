@@ -36,6 +36,12 @@ Placeholders are typed and carry the entity kind — `[邮箱]` (email), `[电�
 > No person / place / organization name recognition — that needs an NER model, removed per requirements.
 > High-risk identity data (national ID, bank card, secrets) is fully covered by regex.
 
+> **Enhancement over the Go original**: an extra JSON structured-log layer masks
+> `"sensitiveKey":"value"` shapes (e.g. `{"password":"x"}`, or a prefixed line like
+> `2026 INFO {"token":"x"}`) — only the value is masked, the JSON structure is kept, and
+> because the key name already signals sensitivity it bypasses the entropy gate. The Go
+> version has no such layer (an intentional divergence here).
+
 ---
 
 ## Why RE2 (and not native `RegExp`)
