@@ -27,6 +27,10 @@ const reContextSecret = compile(
 // JSON 键值层（相对 Go 原版的增强）：锚定 "敏感键":"值" 的结构化日志形态，
 // 掩 value（第 2 组）。键名已明确表示敏感，故不走熵门槛——这正是 Go/上下文层会漏的
 // {"password":"s3cr3tP@ss"}、带前缀的 2026 INFO {...} 等。仅匹配双引号 JSON 结构，误报低。
+//
+// 取舍：本层【有意】不套用 Route 1/3 的 URL/路径跳过逻辑。键名是强信号，宁可多掩一个
+// 形如 URL 的非密钥值（如 {"api_key":"https://docs…"} 的文档链接），也不能漏掉
+// {"password":"http://user:pass@host"} 这种含凭据的 URL ——对隐私过滤而言后者危害更大。
 const reJsonSecret = compile(
   String.raw`(?i)"(密码|口令|密钥|令牌|凭证|password|passwd|pwd|secret|token|api[_\s-]?key|access[_\s-]?token|refresh[_\s-]?token|auth[_\s-]?token|client[_\s-]?secret|private[_\s-]?key|apikey|accesstoken|secretkey|authorization)"\s*:\s*"([^"]*)"`,
   { indices: true },
