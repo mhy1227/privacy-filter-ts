@@ -24,6 +24,14 @@ const reContextSecret = compile(
   { indices: true },
 );
 
+// JSON 键值层（相对 Go 原版的增强）：锚定 "敏感键":"值" 的结构化日志形态，
+// 掩 value（第 2 组）。键名已明确表示敏感，故不走熵门槛——这正是 Go/上下文层会漏的
+// {"password":"s3cr3tP@ss"}、带前缀的 2026 INFO {...} 等。仅匹配双引号 JSON 结构，误报低。
+const reJsonSecret = compile(
+  String.raw`(?i)"(密码|口令|密钥|令牌|凭证|password|passwd|pwd|secret|token|api[_\s-]?key|access[_\s-]?token|refresh[_\s-]?token|auth[_\s-]?token|client[_\s-]?secret|private[_\s-]?key|apikey|accesstoken|secretkey|authorization)"\s*:\s*"([^"]*)"`,
+  { indices: true },
+);
+
 // 高熵兜底：抓不匹配任何已知格式的随机串。
 const reEntropyToken = compile(String.raw`[A-Za-z0-9+/=_\-]{20,}`);
 
@@ -197,6 +205,16 @@ export class SecretDetector {
       if (isTemplateVar(value)) continue; // 模板变量不是真值
       // 低熵短串（占位符 / "null" / "abc" 等）跳过；长度按 UTF-8 字节对齐 Go
       if (Buffer.byteLength(value, "utf8") <= 16 && shannonEntropy(value) < 3.0) continue;
+      spans.push({ start: v[0], end: v[1], label: "[密钥]" });
+    }
+
+    // Route 2b — JSON 键值（"敏感键":"值"）：键名已明确表示敏感，不走熵门槛。
+    // 覆盖 {"password":"x"} 与带前缀的结构化日志行（Go/上下文层会漏）。
+    for (const m of findAllSubmatch(reJsonSecret, text)) {
+      const v = m[2];
+      if (!v || v[0] >= v[1]) continue; // 空值不脱
+      const value = text.slice(v[0], v[1]);
+      if (isTemplateVar(value)) continue; // ${X} / {{X}} 不是真值
       spans.push({ start: v[0], end: v[1], label: "[密钥]" });
     }
 

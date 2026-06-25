@@ -83,3 +83,20 @@ describe("shannonEntropy", () => {
     expect(shannonEntropy("abcdefgh")).toBeGreaterThan(2.9);
   });
 });
+
+// 移植自 Sensitive-Log-Cleaner 的结构化日志能力（相对 Go 原版的增强）
+describe("JSON 结构化日志键值脱敏", () => {
+  it("纯 JSON 敏感键（含短低熵值，不走熵门槛）", () => {
+    expect(f.redact('{"password":"s3cr3tP@ss","user":"bob"}').redacted).toBe(
+      '{"password":"[密钥]","user":"bob"}',
+    );
+  });
+  it("带时间/级别前缀的 JSON 行", () =>
+    expect(f.redact('2026-06-25 INFO {"token":"abc123"}').hit).toBe(true));
+  it("嵌套 JSON", () =>
+    expect(f.redact('{"data":{"api_key":"xyz"}}').hit).toBe(true));
+
+  it("非敏感键不脱", () => expect(f.redact('{"user":"bob","age":30}').hit).toBe(false));
+  it("模板变量不脱", () => expect(f.redact('{"password":"${PASS}"}').hit).toBe(false));
+  it("空值不脱", () => expect(f.redact('{"password":""}').hit).toBe(false));
+});
