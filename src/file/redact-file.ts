@@ -122,17 +122,32 @@ export async function redactFile(
     writer = encoder;
   }
 
-  try {
+  // 全程监听所有相关流的 'error'。任一流出错（输出目录不存在、磁盘满、读失败等）
+  // 立即把错误变成 rejection，与处理流程 race——否则未处理的 'error' 事件会崩掉
+  // 宿主进程，而 finished() 又可能错过“已经发生过”的 error 而永久挂起。
+  const streams = new Set<Readable | Writable>([readStream, input, writer, fileWrite]);
+  let rejectOnError!: (e: Error) => void;
+  const errorPromise = new Promise<never>((_, reject) => {
+    rejectOnError = reject;
+  });
+  const onErr = (e: Error) => rejectOnError(e);
+  for (const s of streams) s.on("error", onErr);
+
+  const processing = (async (): Promise<RedactStats> => {
     const stats = await redactStream(f, input, writer, { signal });
     writer.end(); // 收尾：刷出全部数据
     await finished(fileWrite); // 等文件真正写完再 rename
+    return stats;
+  })();
+
+  try {
+    const stats = await Promise.race([processing, errorPromise]);
     renameSync(tmpPath, outputPath);
     return stats;
   } catch (err) {
-    // 清理：销毁流 + 删临时文件
+    // 清理：销毁全部相关流（含 iconv decoder/encoder）+ 删临时文件
     try {
-      writer.destroy();
-      fileWrite.destroy();
+      for (const s of streams) s.destroy();
     } catch {
       /* ignore */
     }
@@ -141,6 +156,10 @@ export async function redactFile(
     } catch {
       /* ignore */
     }
-    throw err;
+    throw err as Error;
+  } finally {
+    // 吞掉被 race 抛弃的 processing promise 的 rejection，避免 unhandledRejection
+    processing.catch(() => {});
+    for (const s of streams) s.removeListener("error", onErr);
   }
 }

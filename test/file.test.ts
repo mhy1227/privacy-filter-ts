@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Readable, Writable } from "node:stream";
-import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -85,5 +85,34 @@ describe("redactFile", () => {
     const decoded = iconv.decode(readFileSync(outPath), "gbk");
     expect(decoded).toBe("用户 [邮箱] 登录\n密码是 [密钥]\n");
     expect(stats.changedLines).toBe(2);
+  });
+});
+
+describe("redactFile 错误处理（不崩溃 / 不挂起 / 不留垃圾）", () => {
+  it("输入文件不存在 → reject", async () => {
+    await expect(redactFile(f, join(dir, "nope.log"), join(dir, "eo.log"))).rejects.toThrow();
+  });
+
+  it("输出目录不存在 → reject（曾经会崩进程）", async () => {
+    const inPath = join(dir, "e-in.log");
+    writeFileSync(inPath, "a@b.com\n", "utf8");
+    await expect(redactFile(f, inPath, join(dir, "no-dir", "o.log"))).rejects.toThrow();
+  });
+
+  it("不支持的编码 → reject", async () => {
+    const inPath = join(dir, "e-in2.log");
+    writeFileSync(inPath, "a@b.com\n", "utf8");
+    await expect(
+      redactFile(f, inPath, join(dir, "eo2.log"), { encoding: "no-such-enc" }),
+    ).rejects.toThrow();
+  });
+
+  it("失败后不留临时文件", async () => {
+    const inPath = join(dir, "e-in3.log");
+    writeFileSync(inPath, "a@b.com\n", "utf8");
+    const before = readdirSync(dir).filter((x) => x.includes(".tmp.")).length;
+    await redactFile(f, inPath, join(dir, "no-dir2", "o.log")).catch(() => {});
+    const after = readdirSync(dir).filter((x) => x.includes(".tmp.")).length;
+    expect(after).toBe(before);
   });
 });
