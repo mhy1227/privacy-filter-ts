@@ -141,6 +141,35 @@ The server loads the proto dynamically (no codegen step).
 npm start                            # HTTP :8088 + gRPC :8089, one shared Filter
 ```
 
+### 4. File / stream redaction
+
+Redact whole log files line-by-line, reusing `Filter.redact` as the per-line processor —
+streaming (constant memory on GB-scale files), atomic write (temp file + rename), `AbortSignal`
+cancellation, and GBK/GB2312 input via `iconv-lite`.
+
+```ts
+import { Filter, redactFile, redactStream } from "privacy-filter";
+
+const f = Filter.create("rules/gitleaks.toml");
+
+// File → file (atomic). Returns { lines, changedLines, entities, errors }.
+const stats = await redactFile(f, "app.log", "app.masked.log");
+const gbk = await redactFile(f, "in.log", "out.log", { encoding: "gbk" });
+
+// Or stream-to-stream (e.g. stdin → stdout). Does not end the output stream.
+await redactStream(f, process.stdin, process.stdout);
+```
+
+CLI:
+
+```bash
+npm run redact:file -- app.log app.masked.log          # utf8
+npm run redact:file -- in.log out.log gbk              # gbk/gb2312
+```
+
+> Detection is identical to the in-memory `redact()` — so false-positive suppression (paths, UUIDs,
+> git SHAs, business IDs) applies per line. JSON-key-based masking is not yet included.
+
 ---
 
 ## Configuration (environment variables)

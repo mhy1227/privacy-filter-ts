@@ -140,6 +140,34 @@ npm run start:grpc                   # 默认 :8089
 npm start                            # HTTP :8088 + gRPC :8089，共享同一个 Filter
 ```
 
+### 4. 文件 / 流式脱敏
+
+把整个日志文件逐行脱敏，行处理器复用 `Filter.redact`——流式（GB 级文件内存恒定）、
+原子写（临时文件 + rename）、`AbortSignal` 可中止、经 `iconv-lite` 支持 GBK/GB2312 输入。
+
+```ts
+import { Filter, redactFile, redactStream } from "privacy-filter";
+
+const f = Filter.create("rules/gitleaks.toml");
+
+// 文件 → 文件（原子写）。返回 { lines, changedLines, entities, errors }。
+const stats = await redactFile(f, "app.log", "app.masked.log");
+const gbk = await redactFile(f, "in.log", "out.log", { encoding: "gbk" });
+
+// 或流到流（如 stdin → stdout）。不会关闭输出流。
+await redactStream(f, process.stdin, process.stdout);
+```
+
+CLI：
+
+```bash
+npm run redact:file -- app.log app.masked.log          # utf8
+npm run redact:file -- in.log out.log gbk              # gbk/gb2312
+```
+
+> 检测与内存版 `redact()` 完全一致——因此误报抑制（路径、UUID、git SHA、业务 ID）逐行生效。
+> JSON 结构化日志按键名脱敏暂未包含（阶段 2 补）。
+
 ---
 
 ## 配置（环境变量）
